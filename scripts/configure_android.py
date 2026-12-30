@@ -91,3 +91,27 @@ if gradle_kts.exists():
             g += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
     gradle_kts.write_text(g, encoding="utf-8")
     print("Patched android/app/build.gradle.kts")
+
+# Patch Kotlin, AGP, Gradle wrapper & compileSdk for modern plugins
+for s_name in ["android/settings.gradle", "android/settings.gradle.kts"]:
+    sp = Path(s_name)
+    if sp.exists():
+        s = sp.read_text(encoding="utf-8")
+        s = re.sub(r'(id\s*\(?["\']org\.jetbrains\.kotlin\.android["\']\)?\s+version\s+["\'])[^"\']+(["\'])', r'\g<1>2.1.0\g<2>', s)
+        s = re.sub(r'(id\s*\(?["\']com\.android\.application["\']\)?\s+version\s+["\'])[^"\']+(["\'])', r'\g<1>8.6.0\g<2>', s)
+        sp.write_text(s, encoding="utf-8")
+        print(f"Patched {s_name}")
+
+wp = Path("android/gradle/wrapper/gradle-wrapper.properties")
+if wp.exists():
+    w = wp.read_text(encoding="utf-8")
+    w = re.sub(r'gradle-[0-9.]+-(all|bin)\.zip', 'gradle-8.9-all.zip', w)
+    wp.write_text(w, encoding="utf-8")
+    print("Patched gradle-wrapper.properties")
+
+for g_path in [Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]:
+    if g_path.exists():
+        g = g_path.read_text(encoding="utf-8")
+        g = re.sub(r'compileSdk\s*=?\s*flutter\.compileSdkVersion', 'compileSdk = 35', g)
+        g_path.write_text(g, encoding="utf-8")
+        print(f"Updated compileSdk in {g_path}")
