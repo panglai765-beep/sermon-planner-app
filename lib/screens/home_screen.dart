@@ -424,6 +424,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+    await _loadLocalData(rescheduleNotifications: false);
   }
 
   void _openPulpitMode(Sermon sermon) {
