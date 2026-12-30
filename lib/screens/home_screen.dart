@@ -43,7 +43,6 @@ class _HomeScreenState extends State<HomeScreen> {
   String _libSearch = '';
   bool _onlyHighlighted = false;
   bool _onlyScheduled = false;
-  String _locSearch = '';
   bool _isRefreshing = false;
 
   List<SermonCategory> get _mainCategories =>
@@ -550,9 +549,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       appBar: AppBar(
         title: Text(
-          _tabIndex == 0
-              ? 'ဟောကြားမည့် အချိန်ဇယား'
-              : (_tabIndex == 1 ? 'ဒေသနာ စာကြည့်တိုက်' : 'နေရာအလိုက် မှတ်တမ်း'),
+          _tabIndex == 0 ? 'အချိန်ဇယားနှင့် နေရာ' : 'ဒေသနာ စာကြည့်တိုက်',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         actions: [
@@ -569,37 +566,30 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      floatingActionButton: _tabIndex == 2
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () {
-                if (_tabIndex == 0) {
-                  _openScheduleSheet();
-                } else {
-                  _openSermonForm();
-                }
-              },
-              icon: Icon(_tabIndex == 0 ? Icons.calendar_month : Icons.add),
-              label: Text(_tabIndex == 0 ? 'အချိန်ဇယားထည့်' : 'ဒေသနာအသစ်'),
-            ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          if (_tabIndex == 0) {
+            _openScheduleSheet();
+          } else {
+            _openSermonForm();
+          }
+        },
+        icon: Icon(_tabIndex == 0 ? Icons.calendar_month : Icons.add),
+        label: Text(_tabIndex == 0 ? 'အချိန်ဇယားထည့်' : 'ဒေသနာအသစ်'),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: 'အချိန်ဇယား',
+            icon: Icon(Icons.event_note_outlined),
+            selectedIcon: Icon(Icons.event_note),
+            label: 'အချိန်ဇယားနှင့် နေရာ',
           ),
           NavigationDestination(
             icon: Icon(Icons.library_books_outlined),
             selectedIcon: Icon(Icons.library_books),
             label: 'စာကြည့်တိုက်',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.location_on_outlined),
-            selectedIcon: Icon(Icons.location_on),
-            label: 'နေရာမှတ်တမ်း',
           ),
         ],
       ),
@@ -608,7 +598,6 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           _buildScheduleTab(),
           _buildLibraryTab(),
-          _buildLocationsTab(),
         ],
       ),
     );
@@ -621,7 +610,9 @@ class _HomeScreenState extends State<HomeScreen> {
       if (_schedFilter == 'completed' && !sc.isCompleted) return false;
       if (q.isNotEmpty) {
         final s = _sermonById(sc.sermonId);
-        final hay = '${sc.location} ${sc.occasion} ${sc.notes} ${s?.title ?? ''}'.toLowerCase();
+        final hay =
+            '${sc.date} ${formatDateMy(sc.date)} ${sc.location} ${sc.occasion} ${sc.notes} ${s?.title ?? ''}'
+                .toLowerCase();
         if (!hay.contains(q)) return false;
       }
       return true;
@@ -638,7 +629,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           TextField(
             decoration: InputDecoration(
-              hintText: 'နေရာ သို့မဟုတ် ခေါင်းစဉ် ရှာရန်...',
+              hintText: 'နေ့ရက်၊ နေရာ သို့မဟုတ် ခေါင်းစဉ် ရှာရန်...',
               prefixIcon: const Icon(Icons.search),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               isDense: true,
@@ -646,38 +637,126 @@ class _HomeScreenState extends State<HomeScreen> {
             onChanged: (v) => setState(() => _schedSearch = v),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            children: [
-              ChoiceChip(
-                label: const Text('ဟောရန် ကျန်ရှိ'),
-                selected: _schedFilter == 'upcoming',
-                onSelected: (_) => setState(() => _schedFilter = 'upcoming'),
-              ),
-              ChoiceChip(
-                label: const Text('ဟောပြီးပြီ'),
-                selected: _schedFilter == 'completed',
-                onSelected: (_) => setState(() => _schedFilter = 'completed'),
-              ),
-              ChoiceChip(
-                label: const Text('အားလုံး'),
-                selected: _schedFilter == 'all',
-                onSelected: (_) => setState(() => _schedFilter = 'all'),
-              ),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                ChoiceChip(
+                  label: const Text('ဟောရန် ကျန်ရှိ'),
+                  selected: _schedFilter == 'upcoming',
+                  onSelected: (_) => setState(() => _schedFilter = 'upcoming'),
+                ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  label: const Text('ဟောပြီးပြီ'),
+                  selected: _schedFilter == 'completed',
+                  onSelected: (_) => setState(() => _schedFilter = 'completed'),
+                ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  avatar: const Icon(Icons.location_on_outlined, size: 16),
+                  label: const Text('နေရာအလိုက်'),
+                  selected: _schedFilter == 'by_location',
+                  onSelected: (_) => setState(() => _schedFilter = 'by_location'),
+                ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  label: const Text('အားလုံး'),
+                  selected: _schedFilter == 'all',
+                  onSelected: (_) => setState(() => _schedFilter = 'all'),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
-          if (filtered.isEmpty)
+          if (_schedFilter == 'by_location')
+            ..._buildLocationGroupCards(q)
+          else if (filtered.isEmpty)
             _emptyBox(
               Icons.event_note_outlined,
               'အချိန်ဇယား မရှိသေးပါ',
-              'အောက်က "အချိန်ဇယားထည့်" ခလုတ်နဲ့ ဟောမည့်နေ့ရက်နဲ့ နေရာကို ထည့်နိုင်ပါတယ်။',
+              'အောက်က "အချိန်ဇယားထည့်" ခလုတ်နဲ့ ဟောမည့်နေ့ရက်နဲ့ နေရာကို တစ်ခါတည်း တွဲထည့်နိုင်ပါတယ်။',
             )
           else
             ...filtered.map(_buildScheduleCard),
         ],
       ),
     );
+  }
+
+  List<Widget> _buildLocationGroupCards(String q) {
+    final grouped = <String, List<PreachSchedule>>{};
+    for (final sc in _schedules) {
+      final loc = sc.location.trim().isEmpty ? 'မသတ်မှတ်ရသေး' : sc.location.trim();
+      final s = _sermonById(sc.sermonId);
+      if (q.isNotEmpty) {
+        final hay = '$loc ${sc.date} ${formatDateMy(sc.date)} ${s?.title ?? ''}'.toLowerCase();
+        if (!hay.contains(q)) continue;
+      }
+      grouped.putIfAbsent(loc, () => []).add(sc);
+    }
+    final locs = grouped.keys.toList()
+      ..sort((a, b) => grouped[b]!.length.compareTo(grouped[a]!.length));
+
+    if (locs.isEmpty) {
+      return [
+        _emptyBox(
+          Icons.location_off_outlined,
+          'နေရာမှတ်တမ်း မရှိသေးပါ',
+          'အချိန်ဇယားထည့်လိုက်တာနဲ့ ဘယ်နေ့ ဘယ်နေရာမှာ ဟောမယ်/ဟောပြီးပြီဆိုတာ နေရာအလိုက် စုစည်းပေးပါမယ်။',
+        ),
+      ];
+    }
+
+    return locs.map((loc) {
+      final items = grouped[loc]!..sort((a, b) => b.date.compareTo(a.date));
+      return Card(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.location_on, color: Color(0xFFD97706), size: 20),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(loc,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  ),
+                  Text('${items.length} ကြိမ်', style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+              const Divider(),
+              ...items.map((sc) {
+                final s = _sermonById(sc.sermonId);
+                return ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  onTap: s == null ? null : () => _openSermonDetail(s),
+                  title: Text(
+                    '${formatDateMy(sc.date)} · ${sc.time}',
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                  subtitle: Text(s?.title ?? '(ဖျက်ပြီးဒေသနာ)'),
+                  trailing: Text(
+                    sc.isCompleted ? 'ဟောပြီး' : _daysLabel(sc.date),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: sc.isCompleted
+                          ? const Color(0xFF059669)
+                          : const Color(0xFFD97706),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      );
+    }).toList();
   }
 
   Widget _buildScheduleCard(PreachSchedule sc) {
@@ -694,39 +773,76 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: statusColor.withAlpha(30),
-                    borderRadius: BorderRadius.circular(12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: statusColor.withAlpha(24),
+                border: Border.all(color: statusColor.withAlpha(90)),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.calendar_today_rounded, size: 15, color: statusColor),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '${formatDateMy(sc.date)} · ${sc.time}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: statusColor,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: statusColor.withAlpha(35),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          sc.isCompleted ? 'ဟောပြီးပြီ' : _daysLabel(sc.date),
+                          style: TextStyle(
+                              fontSize: 11, fontWeight: FontWeight.bold, color: statusColor),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    sc.isCompleted ? 'ဟောပြီးပြီ' : _daysLabel(sc.date),
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: statusColor),
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      Icon(Icons.location_on_rounded, size: 15, color: statusColor),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '${sc.location}${sc.occasion.isNotEmpty ? ' · ${sc.occasion}' : ''}',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                if (cat != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: catColor.withAlpha(28),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      sub != null ? '${cat.name} › ${sub.name}' : cat.name,
-                      style: TextStyle(fontSize: 11, color: catColor),
-                    ),
-                  ),
-                Text('${formatDateMy(sc.date)} · ${sc.time}',
-                    style: Theme.of(context).textTheme.bodySmall),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
+            if (cat != null) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: catColor.withAlpha(28),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  sub != null ? '${cat.name} › ${sub.name}' : cat.name,
+                  style: TextStyle(fontSize: 11, color: catColor),
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
             InkWell(
               onTap: sermon == null ? null : () => _openSermonDetail(sermon),
               child: Text(
@@ -736,19 +852,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       decoration: sc.isCompleted ? TextDecoration.lineThrough : null,
                     ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const Icon(Icons.location_on_outlined, size: 16, color: Color(0xFFD97706)),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    '${sc.location}${sc.occasion.isNotEmpty ? ' · ${sc.occasion}' : ''}',
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                ),
-              ],
             ),
             if (sc.notes.isNotEmpty) ...[
               const SizedBox(height: 6),
@@ -1094,91 +1197,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                     ),
-                  ),
-                ),
-              );
-            }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLocationsTab() {
-    final q = _locSearch.trim().toLowerCase();
-    final grouped = <String, List<PreachSchedule>>{};
-    for (final sc in _schedules) {
-      final loc = sc.location.trim().isEmpty ? 'မသတ်မှတ်ရသေး' : sc.location.trim();
-      if (q.isNotEmpty && !loc.toLowerCase().contains(q)) continue;
-      grouped.putIfAbsent(loc, () => []).add(sc);
-    }
-    final locs = grouped.keys.toList()
-      ..sort((a, b) => grouped[b]!.length.compareTo(grouped[a]!.length));
-
-    return RefreshIndicator(
-      onRefresh: _handleRefresh,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
-        children: [
-          TextField(
-            decoration: InputDecoration(
-              hintText: 'နေရာအမည် ရှာရန်...',
-              prefixIcon: const Icon(Icons.search),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-              isDense: true,
-            ),
-            onChanged: (v) => setState(() => _locSearch = v),
-          ),
-          const SizedBox(height: 12),
-          if (locs.isEmpty)
-            _emptyBox(
-              Icons.location_off_outlined,
-              'နေရာမှတ်တမ်း မရှိသေးပါ',
-              'ဟောကြားမည့်အချိန်ဇယား သို့မဟုတ် ဟောပြီးမှတ်တမ်း ထည့်လိုက်တာနဲ့ နေရာအလိုက် စုစည်းပေးပါမယ်။',
-            )
-          else
-            ...locs.map((loc) {
-              final items = grouped[loc]!..sort((a, b) => b.date.compareTo(a.date));
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.location_on, color: Color(0xFFD97706), size: 20),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(loc,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                          ),
-                          Text('${items.length} ကြိမ်',
-                              style: Theme.of(context).textTheme.bodySmall),
-                        ],
-                      ),
-                      const Divider(),
-                      ...items.map((sc) {
-                        final s = _sermonById(sc.sermonId);
-                        return ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          onTap: s == null ? null : () => _openSermonDetail(s),
-                          title: Text(s?.title ?? '(ဖျက်ပြီးဒေသနာ)'),
-                          subtitle: Text('${formatDateMy(sc.date)} · ${sc.time}'),
-                          trailing: Text(
-                            sc.isCompleted ? 'ဟောပြီး' : 'စီစဉ်ထား',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: sc.isCompleted
-                                  ? const Color(0xFF059669)
-                                  : const Color(0xFFD97706),
-                            ),
-                          ),
-                        );
-                      }),
-                    ],
                   ),
                 ),
               );
