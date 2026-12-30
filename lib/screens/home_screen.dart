@@ -236,41 +236,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         leading: CircleAvatar(backgroundColor: colorFromKey(c.colorKey), radius: 7),
                         title: Text('${c.name} ($count)',
                             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: 'အမျိုးအစားခွဲထည့်',
-                              icon: const Icon(Icons.subdirectory_arrow_right, size: 18),
-                              onPressed: () async {
-                                await _showAddCategoryDialog(parentId: c.id);
-                                setDlg(() {});
-                              },
-                            ),
-                            IconButton(
-                              tooltip: 'ဖျက်မည်',
-                              icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
-                              onPressed: () async {
-                                if (mains.length <= 1) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                        content: Text('အနည်းဆုံး အမျိုးအစားတစ်ခု ရှိနေရပါမည်')),
-                                  );
-                                  return;
-                                }
-                                if (count > 0) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                        content: Text('ဒေသနာ $count ပုဒ်ရှိနေသဖြင့် မဖျက်နိုင်သေးပါ')),
-                                  );
-                                  return;
-                                }
-                                await DatabaseHelper.instance.softDeleteCategory(c.id);
-                                await _loadLocalData(rescheduleNotifications: false);
-                                setDlg(() {});
-                              },
-                            ),
-                          ],
+                        trailing: IconButton(
+                          tooltip: 'အမျိုးအစားခွဲထည့်',
+                          icon: const Icon(Icons.subdirectory_arrow_right, size: 18),
+                          onPressed: () async {
+                            await _showAddCategoryDialog(parentId: c.id);
+                            setDlg(() {});
+                          },
                         ),
                       ),
                       if (subs.isNotEmpty)
@@ -285,20 +257,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               return Chip(
                                 label: Text('${sub.name} ($subCount)',
                                     style: const TextStyle(fontSize: 11)),
-                                deleteIcon: const Icon(Icons.close, size: 14),
-                                onDeleted: () async {
-                                  if (subCount > 0) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                          content: Text(
-                                              'ဤအခွဲထဲတွင် ဒေသနာ $subCount ပုဒ်ရှိနေသဖြင့် မဖျက်နိုင်သေးပါ')),
-                                    );
-                                    return;
-                                  }
-                                  await DatabaseHelper.instance.softDeleteCategory(sub.id);
-                                  await _loadLocalData(rescheduleNotifications: false);
-                                  setDlg(() {});
-                                },
                               );
                             }).toList(),
                           ),
